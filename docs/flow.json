@@ -304,7 +304,7 @@
     {
       "id": "scores",
       "title": "Build likelihood scores",
-      "detail": "Prune compressed site patterns; cache subtree vectors for local move scores. DNA/protein caps: 12,000/6,144.",
+      "detail": "Prune compressed site patterns; cache subtree vectors for move scores. DNA/protein site caps: 12,000/6,144.",
       "methods": [
         "likelihood_evaluation/exact_evaluation/felsenstein_pruning",
         "likelihood_evaluation/approximate_evaluation/local_move_scoring"
@@ -583,7 +583,7 @@
     {
       "id": "spr",
       "title": "Prune and regraft subtrees",
-      "detail": "Try SPR radii 2 then 3; refit local shortlists twice, polish with NNI, then refit the model.",
+      "detail": "Try SPR radii 2 then 3; refit shortlisted moves twice, polish with NNI, then refit the model.",
       "methods": [
         "topology_search/local_rearrangement/spr_hill_climbing"
       ],

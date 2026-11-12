@@ -22,9 +22,11 @@ Rank 10 of 24 in the phylo Software Ranking, feed of 2026-11-11.
 
 *Figure 1. How Branch Recast works. Steps of the default run in the benchmark, summarised by an LLM from the benchmarked source, each anchored to code lines. Tags name the ontology slot. ◆ step uses a method outside the reference library (figure 2).*
 
-Starts from a variance-weighted neighbor-joining tree and fits GTR for DNA or LG for proteins with four discrete gamma-rate categories.
-It optimizes branch lengths and model parameters, searches nearest-neighbor interchanges and subtree prune-and-regraft moves, and compares LG with LG+F using a Bayesian information criterion penalty.
-Large alignments can begin with sampled columns and receive blockwise full-alignment refinement within the runtime budget.
+- Build a variance-weighted neighbor-joining starting tree
+- Fit model parameters and branch lengths for GTR DNA or LG protein models with four discrete gamma-rate categories
+- Search nearest-neighbor interchanges and subtree prune-and-regraft moves
+- Compare LG with LG+F using a Bayesian information criterion penalty
+- Allow sampled-column starts and blockwise full-alignment refinement for large inputs within the runtime budget
 
 ## Design compared with established tools
 

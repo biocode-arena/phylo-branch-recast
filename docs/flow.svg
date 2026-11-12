@@ -65,8 +65,8 @@
 <rect x="16" y="603" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6" stroke-dasharray="4 3"/>
 <text x="28" y="622.96" font-size="11" fill="#56657a" font-weight="600">Likelihood evaluation · If n &gt;= 3</text>
 <text x="28" y="645.04" font-size="14" fill="#202c3a" font-weight="600">Build likelihood scores</text>
-<text x="28" y="665.32" font-size="12" fill="#56657a">Prune compressed site patterns; cache subtree vectors for local move</text>
-<text x="28" y="680.32" font-size="12" fill="#56657a">scores. DNA/protein caps: 12,000/6,144.</text>
+<text x="28" y="665.32" font-size="12" fill="#56657a">Prune compressed site patterns; cache subtree vectors for move</text>
+<text x="28" y="680.32" font-size="12" fill="#56657a">scores. DNA/protein site caps: 12,000/6,144.</text>
 </g>
 <g data-stage="parameters">
 <rect x="16" y="740" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6" stroke-dasharray="4 3"/>
@@ -94,7 +94,7 @@
 <rect x="16" y="1087" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6" stroke-dasharray="4 3"/>
 <text x="28" y="1106.96" font-size="11" fill="#56657a" font-weight="600">Topology search · If patterns</text>
 <text x="28" y="1129.04" font-size="14" fill="#202c3a" font-weight="600">Prune and regraft subtrees</text>
-<text x="28" y="1149.32" font-size="12" fill="#56657a">Try SPR radii 2 then 3; refit local shortlists twice, polish with NNI,</text>
+<text x="28" y="1149.32" font-size="12" fill="#56657a">Try SPR radii 2 then 3; refit shortlisted moves twice, polish with NNI,</text>
 <text x="28" y="1164.32" font-size="12" fill="#56657a">then refit the model.</text>
 </g>
 <g data-stage="starts">
