@@ -1,0 +1,27 @@
+{
+  "flow_has_accent_key": true,
+  "flow_stage_count": 13,
+  "flow_stage_titles": [
+    "Encode and collapse rows",
+    "Set DNA rates",
+    "Set protein rates",
+    "Estimate pair distances",
+    "Join nearest neighbours",
+    "Build likelihood scores",
+    "Fit continuous parameters",
+    "Choose protein frequencies",
+    "Swap neighbouring subtrees",
+    "Prune and regraft subtrees",
+    "Search alternative starts",
+    "Perturb the best tree",
+    "Refine and save the tree"
+  ],
+  "tool": "Branch Recast",
+  "category": "phylo",
+  "ontology_task": "phylo",
+  "feed_date": "2026-11-11",
+  "ontology_row_count": 27,
+  "tool_method_count": 16,
+  "ontology_outside_count": 2,
+  "ontology_alt": "Branch Recast ranks 10 of 24 in phylo (Combined 75.8, SOTA baseline 82.4). It uses 16 ontology methods; 2 are outside the reference library (2 published in field)."
+}

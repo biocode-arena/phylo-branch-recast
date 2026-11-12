@@ -1,0 +1,890 @@
+{
+  "schema_version": "toolrepo-flow/1",
+  "tool": "Branch Recast",
+  "category": "phylo",
+  "source": {
+    "files": [
+      "build.sh",
+      "main.cpp",
+      "make_test_data.py",
+      "run.sh",
+      "simulate_test.cpp",
+      "test_math.cpp",
+      "validate.py"
+    ]
+  },
+  "author": {
+    "model": "gpt-6-astra",
+    "date": "2026-11-11"
+  },
+  "inputs": [
+    {
+      "id": "alignment",
+      "label": "Alignment",
+      "format": "FASTA",
+      "read": true
+    }
+  ],
+  "outputs": [
+    {
+      "id": "tree",
+      "label": "Tree",
+      "format": "Newick"
+    }
+  ],
+  "stages": [
+    {
+      "id": "encode",
+      "title": "Encode and collapse rows",
+      "detail": "Infer DNA or protein; count states with 0.5 pseudocounts; collapse identical rows into n distinct taxa.",
+      "methods": [
+        "substitution_model/state_frequencies/state_frequency_estimation"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [
+        "alignment"
+      ],
+      "evidence": [
+        {
+          "file": "main.cpp",
+          "lines": [
+            62,
+            62
+          ],
+          "snippet": "ifstream f(path);"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            80,
+            80
+          ],
+          "snippet": "S=(aa==0||double(dna)/aa>.94||dnaAlphabet)?4:20;"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            90,
+            90
+          ],
+          "snippet": "freq.assign(S,.5);"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            92,
+            92
+          ],
+          "snippet": "if(k<S)freq[k]++;"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            98,
+            98
+          ],
+          "snippet": "if(x[representatives[k]]==x[i]){found=k;break;}"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            100,
+            100
+          ],
+          "snippet": "aliases[found].push_back(names[i]);"
+        }
+      ]
+    },
+    {
+      "id": "dna",
+      "title": "Set DNA rates",
+      "detail": "Use GTR and empirical base frequencies; start transition rates at 3.",
+      "methods": [
+        "substitution_model/nucleotide_model/general_time_reversible"
+      ],
+      "condition": "If DNA",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "main.cpp",
+          "lines": [
+            145,
+            145
+          ],
+          "snippet": "pi(a.freq),ex(S*S,1)"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            147,
+            147
+          ],
+          "snippet": "ex[0*S+2]=ex[2*S+0]=3;ex[1*S+3]=ex[3*S+1]=3;"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            161,
+            161
+          ],
+          "snippet": "B[i*S+i]-=ex[i*S+j]*pi[j];"
+        }
+      ]
+    },
+    {
+      "id": "protein",
+      "title": "Set protein rates",
+      "detail": "Use fixed amino-acid exchangeabilities and empirical frequencies.",
+      "methods": [
+        "substitution_model/amino_acid_model/empirical_amino_acid_matrix"
+      ],
+      "condition": "If protein",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "main.cpp",
+          "lines": [
+            146,
+            146
+          ],
+          "snippet": "ex[i*S+j]=ex[j*S+i]=lg_lower[k++];"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            145,
+            145
+          ],
+          "snippet": "pi(a.freq),ex(S*S,1)"
+        }
+      ]
+    },
+    {
+      "id": "distances",
+      "title": "Estimate pair distances",
+      "detail": "Maximize pair likelihood on 512 grid points; average four gamma rates with initial shape 0.7.",
+      "methods": [
+        "distance_estimation/pairwise_distance/pairwise_sequence_distance",
+        "rate_heterogeneity/parametric_rate_distribution/discrete_gamma"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "main.cpp",
+          "lines": [
+            141,
+            141
+          ],
+          "snippet": "int S,C=4; double alpha=.7;"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            155,
+            155
+          ],
+          "snippet": "rates[c]=max(1e-6,C*(cum-prev));"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            157,
+            157
+          ],
+          "snippet": "for(double&r:rates)r*=C/sum;"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            220,
+            220
+          ],
+          "snippet": "const int NG=512,NP=a.S*(a.S+1)/2;"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            225,
+            225
+          ],
+          "snippet": "z+=model.pi[i]*mat[(c*a.S+i)*a.S+j]/model.C;"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            251,
+            251
+          ],
+          "snippet": "while(hi-lo>3){"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            253,
+            253
+          ],
+          "snippet": "d=grid[best];if(best>0&&best<NG-1)"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            735,
+            735
+          ],
+          "snippet": "{Distances d(a,model);tree=d.nj();}"
+        }
+      ]
+    },
+    {
+      "id": "joining",
+      "title": "Join nearest neighbours",
+      "detail": "Use variance-weighted neighbour joining; save Newick with duplicate names restored by zero-length joins.",
+      "methods": [
+        "starting_tree/distance_based/neighbor_joining"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "main.cpp",
+          "lines": [
+            273,
+            273
+          ],
+          "snippet": "double q=d(i,j)-(sum[i]+sum[j])/(m-2);"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            289,
+            289
+          ],
+          "snippet": "lam=clamp(.5+(vs[j]-vs[i])/(2*(m-2)*vij),0.,1.);"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            258,
+            258
+          ],
+          "snippet": "d*len/max(8,valid);"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            736,
+            736
+          ],
+          "snippet": "tree.write(argv[2],a);"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            193,
+            193
+          ],
+          "snippet": "group(o,names,lo,mid,0);"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            737,
+            737
+          ],
+          "snippet": "if(a.n<3)return 0;"
+        }
+      ]
+    },
+    {
+      "id": "scores",
+      "title": "Build likelihood scores",
+      "detail": "Prune compressed site patterns; cache subtree vectors for local move scores. DNA/protein caps: 12,000/6,144.",
+      "methods": [
+        "likelihood_evaluation/exact_evaluation/felsenstein_pruning",
+        "likelihood_evaluation/approximate_evaluation/local_move_scoring"
+      ],
+      "condition": "If n >= 3",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "main.cpp",
+          "lines": [
+            738,
+            738
+          ],
+          "snippet": "int cap=min(a.L,int(5.0e9/((max(1,a.n-2)+5*tree.depth()+64)*model.C*(model.S*4+8))));"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            739,
+            739
+          ],
+          "snippet": "cap=min(cap,a.S==4?12000:6144);"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            318,
+            318
+          ],
+          "snippet": "int pos=offset<0?size_t(z)*a.L/len:offset+z;"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            321,
+            321
+          ],
+          "snippet": "wt.push_back(1);}else wt[it->second]++;"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            351,
+            351
+          ],
+          "snippet": "float z=aa[k]*bb[k];oo[k]=z;"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            381,
+            381
+          ],
+          "snippet": "calcdown(t.v[u].a);calcdown(t.v[u].b);"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            386,
+            386
+          ],
+          "snippet": "ans+=wt[k]*(mx+log(z/C));"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            483,
+            483
+          ],
+          "snippet": "auto alt1=optpair(A0,A1,max(.01,t.v[x].t));"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            489,
+            489
+          ],
+          "snippet": "auto alt=fitquartet(ext,lens,1,1);"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            540,
+            540
+          ],
+          "snippet": "raw(map[k],raws[k]);ext[k]=&raws[k];"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            551,
+            551
+          ],
+          "snippet": "double ll=candidate.likelihood();"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            554,
+            554
+          ],
+          "snippet": "ll=candidate.sweep();"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            556,
+            556
+          ],
+          "snippet": "ll=candidate.sweep();"
+        }
+      ]
+    },
+    {
+      "id": "parameters",
+      "title": "Fit continuous parameters",
+      "detail": "Newton-fit branches (1e-6–8); golden-section fit gamma shape and DNA rates in rounds 2 and 6.",
+      "methods": [
+        "parameter_optimisation/univariate_search/newton_raphson",
+        "parameter_optimisation/univariate_search/brent_search",
+        "parameter_optimisation/schedule/alternating_rounds"
+      ],
+      "condition": "If patterns",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "main.cpp",
+          "lines": [
+            35,
+            35
+          ],
+          "snippet": "static constexpr double MINBR=1e-6, MAXBR=8.0;"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            438,
+            438
+          ],
+          "snippet": "double next=(f[2]<0)?len-f[1]/f[2]: (f[1]>0?len*2:len*.5);"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            681,
+            681
+          ],
+          "snippet": "const double g=.6180339887498948482;"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            690,
+            690
+          ],
+          "snippet": "},x,log(.06),log(12.),10);"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            692,
+            692
+          ],
+          "snippet": "for(auto pair:vector<pair<int,int>>{{0,1},{0,2},{0,3},{1,2},{1,3}}){"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            746,
+            746
+          ],
+          "snippet": "if(round==1||round==5){"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            747,
+            747
+          ],
+          "snippet": "ll=refineModel(engine);"
+        }
+      ]
+    },
+    {
+      "id": "frequencies",
+      "title": "Choose protein frequencies",
+      "detail": "In round 2, retain empirical frequencies only if their likelihood gain exceeds 9.5 log(site count).",
+      "methods": [
+        "model_selection/model_comparison/information_criterion_search"
+      ],
+      "condition": "If protein patterns",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "main.cpp",
+          "lines": [
+            748,
+            748
+          ],
+          "snippet": "if(round==1&&a.S==20&&timeAvailable())ll=selectProteinFrequencies(engine);"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            719,
+            719
+          ],
+          "snippet": "e.m.pi.assign(lg_freq,lg_freq+20);"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            721,
+            721
+          ],
+          "snippet": "double penalty=9.5*log(max(2.,e.totalWeight));"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            722,
+            722
+          ],
+          "snippet": "if(empiricalScore>fixedScore+penalty){"
+        }
+      ]
+    },
+    {
+      "id": "nni",
+      "title": "Swap neighbouring subtrees",
+      "detail": "From round 2, accept improving NNI moves; fit five quartet branches from round 5; save each sweep.",
+      "methods": [
+        "topology_search/local_rearrangement/nni_hill_climbing"
+      ],
+      "condition": "If patterns",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "main.cpp",
+          "lines": [
+            745,
+            745
+          ],
+          "snippet": "for(int round=0;round<16&&timeAvailable();round++){"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            750,
+            750
+          ],
+          "snippet": "ll=engine.sweep(round>0,round>=4);tree.write(argv[2],a);"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            497,
+            497
+          ],
+          "snippet": "if(which){int swap=which==1?c:d;"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            753,
+            753
+          ],
+          "snippet": "if(stagnant>=2||!timeAvailable())break;"
+        }
+      ]
+    },
+    {
+      "id": "spr",
+      "title": "Prune and regraft subtrees",
+      "detail": "Try SPR radii 2 then 3; refit local shortlists twice, polish with NNI, then refit the model.",
+      "methods": [
+        "topology_search/local_rearrangement/spr_hill_climbing"
+      ],
+      "condition": "If patterns",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "main.cpp",
+          "lines": [
+            756,
+            756
+          ],
+          "snippet": "ll=engine.sprsweep(pass+2);"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            565,
+            565
+          ],
+          "snippet": "if(distance>=2&&distance<=radius)"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            554,
+            554
+          ],
+          "snippet": "ll=candidate.sweep();"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            556,
+            556
+          ],
+          "snippet": "ll=candidate.sweep();"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            759,
+            759
+          ],
+          "snippet": "ll=engine.sweep(true,true);"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            763,
+            763
+          ],
+          "snippet": "ll=refineModel(engine);"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            764,
+            764
+          ],
+          "snippet": "for(int j=0;j<4&&timeAvailable();j++){"
+        }
+      ]
+    },
+    {
+      "id": "starts",
+      "title": "Search alternative starts",
+      "detail": "Try two new joining trees: variance-weighted, then equal-weight; use up to nine NNI sweeps per start.",
+      "methods": [
+        "starting_tree/distance_based/neighbor_joining",
+        "topology_search/multi_start/independent_multi_start"
+      ],
+      "condition": "If n>3",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "main.cpp",
+          "lines": [
+            767,
+            767
+          ],
+          "snippet": "int trials=a.n<=3?0:a.n<=200?8:a.n<=2000?5:3;"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            772,
+            772
+          ],
+          "snippet": "if(trial<2){Distances dist(a,model);tree=dist.nj(trial==0,false);}"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            782,
+            782
+          ],
+          "snippet": "for(int j=0;j<9&&timeAvailable();j++){"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            787,
+            787
+          ],
+          "snippet": "if(ll>bestLL+.005){bestLL=ll;bestTree=tree;"
+        }
+      ]
+    },
+    {
+      "id": "perturb",
+      "title": "Perturb the best tree",
+      "detail": "Random NNI perturbations seed later searches; allow 8, 5 or 3 total restarts for n <= 200, <= 2,000 or larger.",
+      "methods": [
+        "topology_search/stochastic_search/iterated_perturbation_search"
+      ],
+      "condition": "If n > 3",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "main.cpp",
+          "lines": [
+            766,
+            766
+          ],
+          "snippet": "mt19937_64 rng(20260909);int failures=0;"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            767,
+            767
+          ],
+          "snippet": "int trials=a.n<=3?0:a.n<=200?8:a.n<=2000?5:3;"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            774,
+            774
+          ],
+          "snippet": "int count=min(100,max(3,a.n/25));"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            776,
+            776
+          ],
+          "snippet": "int x=a.n+rng()%(a.n-2);"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            783,
+            783
+          ],
+          "snippet": "ll=engine.sweep(j>0,j>=2);"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            788,
+            788
+          ],
+          "snippet": "if(trial>=3&&failures>=3)break;"
+        }
+      ]
+    },
+    {
+      "id": "refine",
+      "title": "Refine and save the tree",
+      "detail": "Polish on all columns: up to 3 passes, or 5 blockwise passes after capped search; restore names in Newick.",
+      "methods": [],
+      "condition": "If n >= 3",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "main.cpp",
+          "lines": [
+            791,
+            791
+          ],
+          "snippet": "ll=engine.sprsweep(a.n<=2000?4:3);ll=engine.sweep(true,true);"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            792,
+            792
+          ],
+          "snippet": "for(int pass=0;cap>=a.L&&pass<3&&timeAvailable();pass++){"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            793,
+            793
+          ],
+          "snippet": "ll=refineModel(engine);ll=engine.sweep(true,true);"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            798,
+            798
+          ],
+          "snippet": "if(cap<a.L)for(int pass=0;pass<5;pass++){"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            636,
+            636
+          ],
+          "snippet": "Engine e(a,t,m,min(block,a.L-offset),offset,false);"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            662,
+            662
+          ],
+          "snippet": "if(next>ll+.001){ll=next;old=t;"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            673,
+            673
+          ],
+          "snippet": "if(!accepted)t=old;t.write(output,a);"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            799,
+            799
+          ],
+          "snippet": "tree.write(argv[2],a);"
+        },
+        {
+          "file": "main.cpp",
+          "lines": [
+            195,
+            195
+          ],
+          "snippet": "group(o,a.aliases[u],0,a.aliases[u].size(),max(MINBR,v[u].t));"
+        }
+      ]
+    }
+  ],
+  "rows": [
+    [
+      "encode"
+    ],
+    [
+      "dna",
+      "protein"
+    ],
+    [
+      "distances"
+    ],
+    [
+      "joining"
+    ],
+    [
+      "scores"
+    ],
+    [
+      "parameters"
+    ],
+    [
+      "frequencies"
+    ],
+    [
+      "nni"
+    ],
+    [
+      "spr"
+    ],
+    [
+      "starts"
+    ],
+    [
+      "perturb"
+    ],
+    [
+      "refine"
+    ]
+  ],
+  "loops": [
+    {
+      "first_row": 5,
+      "last_row": 7,
+      "label": "Up to 16 rounds; stop on stagnation"
+    }
+  ],
+  "bypass": []
+}
